@@ -1,0 +1,15 @@
+# PlatformIO / build artefacts
+.pio/
+.vscode/
+*.log
+
+# Local secrets: copy src/config.example.h -> src/config.h and fill it in
+src/config.h
+
+# Renders produced by tools/preview.py
+tools/preview/
+
+# OS / Python noise
+Thumbs.db
+.DS_Store
+__pycache__/
