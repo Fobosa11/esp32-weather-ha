@@ -70,9 +70,9 @@ class Ambient {
       int lv = toLevel(raw_);
       if (abs(lv - level_) >= 2) level_ = lv;
 #if USE_AUTO_BRIGHT
-      // never below 45 % so the screen stays readable in a dark room,
-      // and full brightness if the sensor looks disconnected
-      int pct = raw_ < 20 ? 100 : (45 + level_ * 55 / 100);
+      // 45..100 %: dim in the dark (but still readable), full in daylight.
+      // A truly dark room reads ~0, so no special case for "no sensor".
+      int pct = 45 + level_ * 55 / 100;
       setBrightness((uint8_t)pct);
 #endif
     }

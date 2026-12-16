@@ -762,17 +762,17 @@ static void updateLed(unsigned long now) {
     // hard, fast blink: unmistakably "no link", not the warm heating colour
     r = (uint8_t)(ceil * ((now % 900) < 320 ? 1.0f : 0.10f));
   } else if (ha.state.climateOn) {
-    r = (uint8_t)(ceil * 0.80f * (0.72f + 0.28f * k));
-    g = (uint8_t)(r * 0.45f);
-    b = (uint8_t)(r * 0.05f);
+    // warm orange: red dominant, a little green, blue fully off
+    r = (uint8_t)(ceil * (0.80f + 0.20f * k));
+    g = (uint8_t)(r * 0.30f);
   } else if (theme.night) {
-    r = (uint8_t)(ceil * 0.04f);
-    g = (uint8_t)(ceil * 0.09f);
-    b = (uint8_t)(ceil * 0.34f * (0.6f + 0.4f * k));
+    // quiet night: pure blue, no red/green so it does not look white
+    b = (uint8_t)(ceil * 0.45f * (0.65f + 0.35f * k));
   } else {
-    r = (uint8_t)(ceil * 0.11f);
-    g = (uint8_t)(ceil * 0.13f);
-    b = (uint8_t)(ceil * 0.15f);
+    // daylight idle: soft neutral white, deliberately all three channels
+    r = (uint8_t)(ceil * 0.16f);
+    g = (uint8_t)(ceil * 0.16f);
+    b = (uint8_t)(ceil * 0.18f);
   }
   amb.setLed(r, g, b);
 }
