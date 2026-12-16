@@ -70,8 +70,8 @@ static const char *HA_HOST_CANDIDATES[] = {
 #define RGB_MODE         2        // 0 = off, 1 = WS2812, 2 = 3-pin PWM
 #define RGB_LED_PIN      4        // data pin, mode 1 only
 #define RGB_PIN_R        4        // swap these three if the colours are wrong
-#define RGB_PIN_G        16
-#define RGB_PIN_B        17
+#define RGB_PIN_G        17
+#define RGB_PIN_B        16
 #define RGB_INVERT       1        // this revision is common-anode: 1 (0 = common-cathode)
 #define RGB_LED_LEVEL    30       // % of full brightness for the status LED
 #define RGB_LED_SCAN     0        // 1 = boot-time "which pin is which" test
