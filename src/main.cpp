@@ -31,6 +31,11 @@ Ambient amb;
 #define HEAT_Y2    226
 #define HEAT_H     58
 
+#define BRIGHT_Y   214
+#define BRIGHT_H   32
+#define CALBTN_Y   250
+#define CALBTN_H   32
+
 // transparent-looking plates inside the hero
 #define PLATE_TL_X  4
 #define PLATE_TL_Y  3
@@ -751,6 +756,32 @@ static void drawWeatherScreen() {
 }
 
 // ============================== settings ============================
+// small ± button used by the brightness row
+static void drawMiniBtn(int x, int y, int w, int h, const char *glyph) {
+  uint16_t bg = mix565(C_CARD, C_TEXT, 0.10f);
+  tft.fillRoundRect(x, y, w, h, 7, bg);
+  tft.drawRoundRect(x, y, w, h, 7, mix565(bg, C_TEXT, 0.34f));
+  textDrawCentered(tft, f16, x + w / 2, y + h / 2, glyph, C_TEXT, bg);
+}
+
+// Brightness ceiling picked in Settings, kept across reboots.
+static const char *UI_NS = "cyd_ui";
+
+static uint8_t loadBrightness() {
+  Preferences p;
+  if (!p.begin(UI_NS, false)) return 100;
+  uint8_t v = p.getUChar("bright", 100);
+  p.end();
+  return v;
+}
+
+static void saveBrightness(uint8_t v) {
+  Preferences p;
+  if (!p.begin(UI_NS, false)) return;
+  p.putUChar("bright", v);
+  p.end();
+}
+
 // Status colour for the on-board WS2812: red = HA lost, amber = heating,
 // faint blue = quiet night, dim white = normal.
 static void updateLed(unsigned long now) {
@@ -762,17 +793,19 @@ static void updateLed(unsigned long now) {
     // hard, fast blink: unmistakably "no link", not the warm heating colour
     r = (uint8_t)(ceil * ((now % 900) < 320 ? 1.0f : 0.10f));
   } else if (ha.state.climateOn) {
-    // warm orange: red dominant, a little green, blue fully off
-    r = (uint8_t)(ceil * (0.80f + 0.20f * k));
-    g = (uint8_t)(r * 0.30f);
+    // warm orange: red dominant, a touch of green, blue fully off
+    r = (uint8_t)(ceil * (0.90f + 0.10f * k));
+    g = (uint8_t)(r * 0.28f);
   } else if (theme.night) {
-    // quiet night: pure blue, no red/green so it does not look white
-    b = (uint8_t)(ceil * 0.45f * (0.65f + 0.35f * k));
+    // quiet night: blue with a hint of red so it stays warm, not cold white
+    r = (uint8_t)(ceil * 0.07f);
+    g = (uint8_t)(ceil * 0.03f);
+    b = (uint8_t)(ceil * 0.42f * (0.65f + 0.35f * k));
   } else {
-    // daylight idle: soft neutral white, deliberately all three channels
-    r = (uint8_t)(ceil * 0.16f);
+    // daylight idle: soft warm white, deliberately all three channels
+    r = (uint8_t)(ceil * 0.26f);
     g = (uint8_t)(ceil * 0.16f);
-    b = (uint8_t)(ceil * 0.18f);
+    b = (uint8_t)(ceil * 0.10f);
   }
   amb.setLed(r, g, b);
 }
@@ -788,9 +821,6 @@ static void drawSettingsScreen() {
 
   String ip = WiFi.isConnected() ? WiFi.localIP().toString() : String("-");
   int rssi = WiFi.isConnected() ? WiFi.RSSI() : 0;
-  unsigned long up = millis() / 1000;
-  char upBuf[24];
-  snprintf(upBuf, sizeof(upBuf), "%luh %lum", up / 3600, (up / 60) % 60);
 
   String link = (ha.state.online ? "ok" : "нет");
   link += "  " + String(rssi) + " dBm";
@@ -801,26 +831,46 @@ static void drawSettingsScreen() {
       {"IP", ip},
       {"HA", ha.state.host.length() ? ha.state.host : String("-")},
       {"Связь", link},
-      {"Uptime", String(upBuf)},
   };
 
-  int ry = ROW0 - 4;
+  int ry = ROW0 - 6;
   for (auto &r : rows) {
     textDraw(tft, f10, 14, ry + 3, r.k, C_SUB, C_PANEL);
     String v = r.v;
     while (textWidth(f12, v) > 128 && v.length() > 3) v.remove(v.length() - 1);
     textDraw(tft, f12, SCR_W - 14 - textWidth(f12, v), ry + 1, v, C_TEXT, C_PANEL);
-    ry += 18;
+    ry += 17;
   }
 
-  const char *touchState = calibSaved ? "Сенсор: свои настройки" : "Сенсор: заводская";
-  textDraw(tft, f10, 14, 238, touchState, calibSaved ? C_GOOD : C_SUB, C_PANEL);
+  // ---- brightness (saved in NVS, LDR still dims it at night) ----
+  tft.fillRoundRect(6, BRIGHT_Y, SCR_W - 12, BRIGHT_H, 8, C_CARD);
+  textDraw(tft, f12, 14, BRIGHT_Y + 6, "Яркость", C_TEXT, C_CARD);
+  drawMiniBtn(126, BRIGHT_Y + 3, 34, 26, "-");
+  drawMiniBtn(196, BRIGHT_Y + 3, 34, 26, "+");
+  char vb[8];
+  snprintf(vb, sizeof(vb), "%d%%", amb.userMax());
+  textDrawCentered(tft, f12, 178, BRIGHT_Y + 16, vb, C_TEXT, C_CARD);
 
-  tft.fillRoundRect(6, 252, SCR_W - 12, 30, 8, C_CARD2);
-  textDrawCentered(tft, f12, SCR_W / 2, 267, "Калибровка сенсора", C_TEXT, C_CARD2);
+  // ---- calibration entry, sensor state on the right ----
+  tft.fillRoundRect(6, CALBTN_Y, SCR_W - 12, CALBTN_H, 8, C_CARD2);
+  textDraw(tft, f12, 14, CALBTN_Y + 6, "Калибровка сенсора", C_TEXT, C_CARD2);
+  const char *touchState = calibSaved ? "свой" : "заводск.";
+  textDraw(tft, f10, SCR_W - 14 - textWidth(f10, touchState), CALBTN_Y + 9, touchState,
+           calibSaved ? C_GOOD : C_SUB, C_CARD2);
 
   drawNav();
   screenDirty = false;
+}
+
+// step the backlight ceiling, persist it and repaint the row
+static void changeBrightness(int delta) {
+  int v = amb.userMax() + delta;
+  if (v < 20) v = 20;
+  if (v > 100) v = 100;
+  if (v == amb.userMax()) return;
+  amb.setUserMax(v);
+  saveBrightness((uint8_t)v);
+  screenDirty = true;
 }
 
 // ============================== calibration ========================
@@ -1060,10 +1110,13 @@ static void handleTouch(unsigned long now) {
   }
 
   if (screen == SC_SETTINGS) {
-    if (inRect(x, y, 6, 252, SCR_W - 12, 30)) {
+    if (inRect(x, y, 6, CALBTN_Y, SCR_W - 12, CALBTN_H)) {
       screen = SC_CALIB;
       screenDirty = true;
+      return;
     }
+    if (inRect(x, y, 120, BRIGHT_Y, 44, BRIGHT_H)) { changeBrightness(-10); return; }
+    if (inRect(x, y, 192, BRIGHT_Y, 44, BRIGHT_H)) { changeBrightness(+10); return; }
     return;
   }
 }
@@ -1132,6 +1185,8 @@ void setup() {
 
   Serial.printf("[Mem] free heap after sprite: %u\n", ESP.getFreeHeap());
   amb.begin();
+  amb.setUserMax(loadBrightness());
+  Serial.printf("[UI] brightness ceiling %d%%\n", amb.userMax());
 
   ha.begin();
   shownDay = ha.state.targetDay;

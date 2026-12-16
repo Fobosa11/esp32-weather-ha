@@ -70,9 +70,9 @@ class Ambient {
       int lv = toLevel(raw_);
       if (abs(lv - level_) >= 2) level_ = lv;
 #if USE_AUTO_BRIGHT
-      // 45..100 %: dim in the dark (but still readable), full in daylight.
-      // A truly dark room reads ~0, so no special case for "no sensor".
-      int pct = 45 + level_ * 55 / 100;
+      // 45..100 % of the user's ceiling: dim in the dark (but still readable),
+      // full in daylight. A truly dark room reads ~0, no special case needed.
+      int pct = userMax_ * (45 + level_ * 55 / 100) / 100;
       setBrightness((uint8_t)pct);
 #endif
     }
@@ -88,6 +88,15 @@ class Ambient {
   int raw() const { return raw_; }
   int level() const { return level_; }
   int brightness() const { return bright_; }
+  int userMax() const { return userMax_; }
+
+  // Upper brightness picked in Settings; the LDR scales below it.
+  void setUserMax(int pct) {
+    if (pct < 20) pct = 20;
+    if (pct > 100) pct = 100;
+    userMax_ = pct;
+    lastSample_ = 0;   // apply on the next loop()
+  }
 
   void setLed(uint8_t r, uint8_t g, uint8_t b) {
     if (r == ledR_ && g == ledG_ && b == ledB_) return;
@@ -129,6 +138,7 @@ class Ambient {
   int raw_ = 0;
   int level_ = 0;
   int bright_ = 0;
+  int userMax_ = 100;
   uint8_t ledR_ = 0, ledG_ = 0, ledB_ = 0;
   bool ledDirty_ = false;
   unsigned long lastSample_ = 0, lastLed_ = 0;
