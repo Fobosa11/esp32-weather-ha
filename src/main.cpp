@@ -1072,57 +1072,30 @@ static void handleTouch(unsigned long now) {
 #define LED_SCAN RGB_LED_SCAN   // boot-time finder for the RGB LED pin
 
 #if LED_SCAN && USE_RGB_LED
-// Blinks a candidate pin on/off while the screen shows ВКЛ/ВЫКЛ in the same
-// rhythm, so the pin of the on-board LED can be identified without guessing.
+// Lights one LED channel at a time and names it on screen, so the pin order of
+// a discrete RGB LED (or the existence of a WS2812) can be confirmed by eye.
 static void ledPinScan() {
-  static const uint8_t pins[] = {4, 16, 17, 25, 26};
+  const uint8_t pins[3] = {RGB_PIN_R, RGB_PIN_G, RGB_PIN_B};
+  const char *names[3] = {"R", "G", "B"};
 
-  // everything off first: a dot that stays lit now is a power LED, not ours
-  for (uint8_t q : pins) Ambient::probe(q, 0, 0, 0, true);
-  for (uint8_t q : pins) {
-    pinMode(q, OUTPUT);
-    digitalWrite(q, LOW);
-  }
-  tft.fillScreen(C_PANEL);
-  textDraw(tft, f12, 16, 60, "ТЕСТ СВЕТОДИОДА", C_TEXT, C_PANEL);
-  textDraw(tft, f10, 16, 84, "все выхода выключены", C_SUB, C_PANEL);
-  textDraw(tft, f10, 16, 100, "если точка горит — это не он", C_SUB, C_PANEL);
-  Serial.println("[LED] all off");
-  delay(3000);
-
-  for (uint8_t pin : pins) {
-    for (uint8_t q : pins) Ambient::probe(q, 0, 0, 0, true);
-    for (uint8_t q : pins) {
-      pinMode(q, OUTPUT);
-      digitalWrite(q, LOW);
+  for (int i = 0; i < 3; i++) {
+    for (int j = 0; j < 3; j++) {
+      pinMode(pins[j], OUTPUT);
+      digitalWrite(pins[j], LOW);
     }
+    tft.fillScreen(C_PANEL);
+    textDraw(tft, f12, 16, 40, "канал", C_SUB, C_PANEL);
+    textDraw(tft, f22, 16, 58, names[i], C_TEXT, C_PANEL);
+    char b[24];
+    snprintf(b, sizeof(b), "GPIO %u", pins[i]);
+    textDraw(tft, f12, 16, 100, b, C_SUB, C_PANEL);
+    textDraw(tft, f10, 16, 130, "какого цвета горит?", C_SUB, C_PANEL);
+    Serial.printf("[LED] %s on GPIO %u\n", names[i], pins[i]);
 
-    for (int phase = 0; phase < 2; phase++) {
-      Serial.printf("[LED] GPIO %u %s\n", pin, phase == 0 ? "ws2812" : "direct");
-      unsigned long t0 = millis();
-      bool on = false;
-      while (millis() - t0 < 4000) {
-        on = !on;
-        if (phase == 0) Ambient::probe(pin, on ? 240 : 0, 0, 0, true);
-        else {
-          pinMode(pin, OUTPUT);
-          digitalWrite(pin, on ? HIGH : LOW);
-        }
-
-        tft.fillScreen(C_PANEL);
-        char b[24];
-        snprintf(b, sizeof(b), "GPIO %u", pin);
-        textDraw(tft, f22, 16, 40, b, C_TEXT, C_PANEL);
-        textDraw(tft, f12, 16, 80, phase == 0 ? "WS2812" : "прямой", C_SUB, C_PANEL);
-        textDraw(tft, f22, 16, 120, on ? "ВКЛ" : "ВЫКЛ", on ? C_ACCENT : C_SUB, C_PANEL);
-        textDraw(tft, f10, 16, 170, "мигает так же?", C_SUB, C_PANEL);
-        delay(500);
-      }
-    }
-  }
-  for (uint8_t q : pins) {
-    pinMode(q, OUTPUT);
-    digitalWrite(q, LOW);
+    digitalWrite(pins[i], HIGH);
+    delay(3000);
+    digitalWrite(pins[i], LOW);
+    delay(300);
   }
   tft.fillScreen(C_PANEL);
 }

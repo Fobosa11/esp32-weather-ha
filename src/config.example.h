@@ -58,13 +58,20 @@ static const char *HA_HOST_CANDIDATES[] = {
 #define HA_FORECAST_INTERVAL_MS 600000UL   // refresh every 10 min
 
 // ===================== On-board LDR + RGB LED ===================
-// The CYD has a photoresistor on GPIO34 and a single WS2812 status LED
-// on GPIO4. Both are optional: set USE_* to 0 if your board differs.
+// The CYD has a photoresistor on GPIO34 and a status RGB LED. Depending on the
+// board revision the LED is either a discrete 3-pin LED (mode 2) or a single
+// WS2812 (mode 1). Set USE_RGB_LED 0 if your board has none.
 #define LDR_PIN          34
 #define LDR_INVERT       0        // set 1 if a bright room lowers the reading
 #define USE_AUTO_BRIGHT  1        // PWM the backlight (GPIO27) from the LDR
 #define BL_PWM_CHANNEL   0
-#define RGB_LED_PIN      4
+
 #define USE_RGB_LED      1
+#define RGB_MODE         2        // 0 = off, 1 = WS2812, 2 = 3-pin PWM
+#define RGB_LED_PIN      4        // data pin, mode 1 only
+#define RGB_PIN_R        16       // swap these three if the colours are wrong
+#define RGB_PIN_G        17
+#define RGB_PIN_B        4
+#define RGB_INVERT       0        // 1 for a common-anode LED (drive low to light)
 #define RGB_LED_LEVEL    30       // % of full brightness for the status LED
-#define RGB_LED_SCAN     0        // boot-time pin finder, keep 0 in normal use
+#define RGB_LED_SCAN     0        // 1 = boot-time "which pin is which" test

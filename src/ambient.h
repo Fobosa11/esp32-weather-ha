@@ -4,12 +4,13 @@
 #include "config.h"
 
 // ---------------------------------------------------------------------------
-// On-board light sensor (LDR), backlight PWM and the single WS2812 RGB LED of
-// the ESP32-2432S0xx board.
+// On-board light sensor (LDR), backlight PWM and the status RGB LED.
 //
-// The LDR drives the backlight so the panel is dim at night and bright in
-// daylight; the RGB LED is used as a quiet status light (HA link, heating).
-// The WS2812 bit-bang below is cycle-counted, so no extra library is needed.
+//   * LDR on GPIO34 drives the backlight (GPIO27, LEDC) so the panel is dim at
+//     night and bright in daylight.
+//   * The status LED is either a discrete 3-pin RGB LED (RGB_MODE 2, PWM per
+//     channel) or a WS2812 (RGB_MODE 1, bit-banged from the CPU cycle counter,
+//     no extra library needed).
 // ---------------------------------------------------------------------------
 
 static inline uint32_t ambCycles() {
@@ -44,9 +45,19 @@ class Ambient {
     setBrightness(100);
 
 #if USE_RGB_LED
+#if RGB_MODE == 2
+    ledcSetup(RGB_CH_R, 5000, 8);
+    ledcSetup(RGB_CH_G, 5000, 8);
+    ledcSetup(RGB_CH_B, 5000, 8);
+    ledcAttachPin(RGB_PIN_R, RGB_CH_R);
+    ledcAttachPin(RGB_PIN_G, RGB_CH_G);
+    ledcAttachPin(RGB_PIN_B, RGB_CH_B);
+    applyLed(0, 0, 0);
+#elif RGB_MODE == 1
     pinMode(RGB_LED_PIN, OUTPUT);
     digitalWrite(RGB_LED_PIN, LOW);
     delayMicroseconds(60);
+#endif
 #endif
     Serial.printf("[LDR] raw=%d level=%d%%\n", raw_, level_);
   }
@@ -65,13 +76,13 @@ class Ambient {
       setBrightness((uint8_t)pct);
 #endif
     }
-    if (now - lastLed_ >= 120) {
+#if USE_RGB_LED
+    if (ledDirty_ && now - lastLed_ >= 40) {
       lastLed_ = now;
-      if (ledDirty_) {
-        ledDirty_ = false;
-        sendPixel(ledG_, ledR_, ledB_);
-      }
+      ledDirty_ = false;
+      applyLed(ledR_, ledG_, ledB_);
     }
+#endif
   }
 
   int raw() const { return raw_; }
@@ -86,8 +97,7 @@ class Ambient {
     ledDirty_ = true;
   }
 
-  // Direct frame to any GPIO: used by the boot-time pin finder.
-  // ws2812=false simply drives the pin high (discrete LED).
+  // Drive one pin straight from the test sketch: ws2812=false is a plain HIGH.
   static void probe(uint8_t pin, uint8_t r, uint8_t g, uint8_t b, bool ws2812) {
     if (pin > 31) return;
     pinMode(pin, OUTPUT);
@@ -100,7 +110,7 @@ class Ambient {
       for (int i = 7; i >= 0; i--) ledBit(pin, (g >> i) & 1);
       for (int i = 7; i >= 0; i--) ledBit(pin, (r >> i) & 1);
       for (int i = 7; i >= 0; i--) ledBit(pin, (b >> i) & 1);
-      ambWait(14000);   // ~60 us latch between frames
+      ambWait(14000);   // ~58 us latch between frames
     }
     interrupts();
   }
@@ -123,28 +133,40 @@ class Ambient {
   bool ledDirty_ = false;
   unsigned long lastSample_ = 0, lastLed_ = 0;
 
+#if USE_RGB_LED && RGB_MODE == 2
+  static const uint8_t RGB_CH_R = 1;
+  static const uint8_t RGB_CH_G = 2;
+  static const uint8_t RGB_CH_B = 3;
+
+  static uint8_t outLevel(uint8_t v) { return RGB_INVERT ? (uint8_t)(255 - v) : v; }
+
+  static void applyLed(uint8_t r, uint8_t g, uint8_t b) {
+    ledcWrite(RGB_CH_R, outLevel(r));
+    ledcWrite(RGB_CH_G, outLevel(g));
+    ledcWrite(RGB_CH_B, outLevel(b));
+  }
+#elif USE_RGB_LED && RGB_MODE == 1
+  static void applyLed(uint8_t r, uint8_t g, uint8_t b) {
+    noInterrupts();
+    for (int rep = 0; rep < 2; rep++) {   // a second frame makes the latch safe
+      for (int i = 7; i >= 0; i--) ledBit(RGB_LED_PIN, (g >> i) & 1);
+      for (int i = 7; i >= 0; i--) ledBit(RGB_LED_PIN, (r >> i) & 1);
+      for (int i = 7; i >= 0; i--) ledBit(RGB_LED_PIN, (b >> i) & 1);
+      ambWait(14000);
+    }
+    interrupts();
+    delayMicroseconds(70);      // >50 us latch
+  }
+#else
+  static void applyLed(uint8_t, uint8_t, uint8_t) {}
+#endif
+
   static int toLevel(int raw) {
     int v = LDR_INVERT ? (4095 - raw) : raw;
     if (v < 0) v = 0;
     if (v > 4095) v = 4095;
     return v * 100 / 4095;
   }
-
-#if USE_RGB_LED
-  static void sendPixel(uint8_t g, uint8_t r, uint8_t b) {
-    noInterrupts();
-    for (int rep = 0; rep < 2; rep++) {   // a second frame makes the latch safe
-      for (int i = 7; i >= 0; i--) ledBit(RGB_LED_PIN, (g >> i) & 1);
-      for (int i = 7; i >= 0; i--) ledBit(RGB_LED_PIN, (r >> i) & 1);
-      for (int i = 7; i >= 0; i--) ledBit(RGB_LED_PIN, (b >> i) & 1);
-      ambWait(14000);                     // ~58 us latch between frames
-    }
-    interrupts();
-    delayMicroseconds(70);      // >50 us latch
-  }
-#else
-  static void sendPixel(uint8_t, uint8_t, uint8_t) {}
-#endif
 
   // 1 us = 240 cycles at 240 MHz; ambWait() itself costs ~20 cycles, so the
   // requested counts are a little smaller than the nominal pulse widths.
