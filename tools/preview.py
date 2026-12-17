@@ -98,17 +98,18 @@ def blend565(bg, fg, a4):
 
 
 C_PANEL = 0x0884
+C_WHITE = 0xFFFF
 C_CARD = 0x10E5
 C_CARD2 = 0x1948
 C_TEXT = 0xEF9F
-C_SUB = 0xA633
+C_SUB = 0xBE5C
 C_ACCENT = 0xFDC9
 C_WARM = 0xFB4B
 C_COLD = 0x7DBF
 C_GOOD = 0x6F14
 C_WARN = 0xFE6A
-C_BAND = 0x08A3
-C_DIM = 0xA6F1
+C_BAND = 0x0042
+C_DIM = 0xCF1E
 
 
 # ------------------------------- canvas ------------------------------------
@@ -276,11 +277,11 @@ def compute_theme(kind, night):
     else:
         top, bot = c565(30, 110, 194), c565(150, 204, 236)
     table = {
-        "cloudy": ((36, 44, 62), (62, 72, 96)) if night else ((74, 88, 108), (132, 146, 164)),
-        "rain": ((26, 34, 50), (48, 58, 80)) if night else ((54, 66, 86), (104, 118, 140)),
-        "storm": ((20, 26, 40), (38, 46, 68)) if night else ((42, 50, 70), (88, 98, 122)),
-        "snow": ((42, 50, 68), (68, 78, 102)) if night else ((88, 100, 120), (146, 158, 176)),
-        "fog": ((46, 52, 64), (72, 80, 96)) if night else ((96, 106, 120), (152, 162, 176)),
+        "cloudy": ((30, 38, 56), (56, 66, 92)) if night else ((58, 74, 98), (118, 136, 162)),
+        "rain": ((20, 28, 44), (42, 52, 76)) if night else ((40, 52, 74), (90, 108, 136)),
+        "storm": ((14, 20, 34), (32, 40, 62)) if night else ((30, 38, 58), (74, 88, 114)),
+        "snow": ((36, 44, 64), (62, 74, 100)) if night else ((70, 84, 108), (138, 152, 174)),
+        "fog": ((40, 46, 60), (66, 74, 92)) if night else ((78, 90, 106), (142, 154, 170)),
         "partly": ((10, 16, 44), (34, 44, 86)) if night else ((34, 112, 196), (152, 206, 238)),
     }
     if kind in table:
@@ -424,7 +425,7 @@ def draw_sky(cv, st, frame_now=16000):
     if overcast:
         grey = c565(126, 136, 152)
         for y in range(SKY_H):
-            cv.fill_hline(0, y, SCR_W, mix(sky_at(y), grey, 0.26))
+            cv.fill_hline(0, y, SCR_W, mix(sky_at(y), grey, 0.07))
     if night and not overcast:
         for i in range(36):
             x = (i * 71) % SCR_W
@@ -463,7 +464,7 @@ def draw_sky(cv, st, frame_now=16000):
             cv.fill_round_rect(x + 55, y + 9, 90, 5, 2, mix(c, sky_at(y), 0.25))
 
     # ---- translucent text plates ----
-    a_top, a_bot = 0.58, 0.62
+    a_top, a_bot = 0.74, 0.78
     plate_fill(cv, *PLATE_TL, 10, a_top)
     plate_fill(cv, *PLATE_TR, 10, a_top)
     plate_fill(cv, *PLATE_B, 12, a_bot)
@@ -477,11 +478,11 @@ def draw_sky(cv, st, frame_now=16000):
     text_draw(cv, "f22", px_ + pw - 10 - tw("f22", temp), 14, temp, C_TEXT, plate_color(26, a_top))
 
     bx, by_, bw, bh = PLATE_B
-    text_draw(cv, "f12", 12, by_ + 2, st["cond"], C_TEXT, plate_color(by_ + 9, a_bot))
+    text_draw(cv, "f12", 12, by_ + 2, st["cond"], C_ACCENT if kind == "clear" else (C_COLD if kind in ("rain", "storm") else C_DIM), plate_color(by_ + 9, a_bot))
     hum = "Влажн. %d%%" % st["hum"]
     text_draw(cv, "f10", SCR_W - 14 - tw("f10", hum), by_ + 3, hum, C_DIM, plate_color(by_ + 10, a_bot))
     indoor = "В доме %.1f\u00b0" % st["room"]
-    text_draw(cv, "f10", 12, by_ + 17, indoor, C_TEXT, plate_color(by_ + 24, a_bot))
+    text_draw(cv, "f10", 12, by_ + 17, indoor, C_WHITE, plate_color(by_ + 24, a_bot))
 
 
 # ------------------------------- icons -------------------------------------
@@ -574,11 +575,12 @@ def draw_home(cv, st):
         ry = ROW0 + i * ROW_H
         cv.fill_round_rect(6, ry, SCR_W - 12, ROW_H - 1, 6, C_CARD)
         text_draw(cv, "f10", 12, ry + 2, date, C_TEXT, C_CARD)
-        cond_icon(cv, 60, ry + 9, 14, kind, False, C_COLD, C_CARD)
-        text_draw(cv, "f10", 72, ry + 2, COND_SHORT[kind], C_SUB, C_CARD)
+        cond_icon(cv, 60, ry + 9, 14, kind, False, C_ACCENT if kind == "clear" else (C_COLD if kind in ("rain", "storm") else C_DIM), C_CARD)
+        text_draw(cv, "f10", 72, ry + 2, COND_SHORT[kind], C_DIM, C_CARD)
         text_draw(cv, "f10", 172 - tw("f10", p), ry + 2, p, C_COLD, C_CARD)
-        temps = hi + " " + lo
-        text_draw(cv, "f10", SCR_W - 12 - tw("f10", temps), ry + 2, temps, C_TEXT, C_CARD)
+        hiW, loW = tw("f10", hi), tw("f10", lo)
+        text_draw(cv, "f10", SCR_W - 12 - loW, ry + 2, lo, C_SUB, C_CARD)
+        text_draw(cv, "f10", SCR_W - 12 - loW - 5 - hiW, ry + 2, hi, C_ACCENT if "+" in hi else C_COLD, C_CARD)
     draw_nav(cv, "home")
 
 

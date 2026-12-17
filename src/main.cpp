@@ -53,14 +53,15 @@ const uint16_t C_PANEL  = 0x0884;   // #0B1220
 const uint16_t C_CARD   = 0x10E5;   // #141C2E
 const uint16_t C_CARD2  = 0x1948;   // #1E2A42
 const uint16_t C_TEXT   = 0xEF9F;   // #E9F1FF
-const uint16_t C_SUB    = 0xA633;   // #A6BCD8
+const uint16_t C_WHITE  = 0xFFFF;   // pure white for primary values
+const uint16_t C_SUB    = 0xBE5C;   // #B9CBE0, brighter secondary
 const uint16_t C_ACCENT = 0xFDC9;   // #FFBA4A
 const uint16_t C_WARM   = 0xFB4B;   // #FF6B5A
 const uint16_t C_COLD   = 0x7DBF;   // #7FB4FF
 const uint16_t C_GOOD   = 0x6F14;   // #6FE3A2
 const uint16_t C_WARN   = 0xFE6A;   // #FFCC55
-const uint16_t C_BAND   = 0x08A3;   // scrim base inside the sky
-const uint16_t C_DIM    = 0xA6F1;   // #A8BAD2
+const uint16_t C_BAND   = 0x0042;   // #050914, near-black scrim base
+const uint16_t C_DIM    = 0xCF1E;   // #CFE0F2, brighter captions
 
 // ============================== state ================================
 enum Screen { SC_HOME = 0, SC_HEAT = 1, SC_WEATHER = 2, SC_SETTINGS = 3, SC_CALIB = 4 };
@@ -176,6 +177,26 @@ static const char *condShort(WeatherKind w) {
   }
 }
 
+// accent colours: cold for sub-zero, warm for plus, weather-coded icons
+static uint16_t tempColor(float v) {
+  if (isnan(v)) return C_SUB;
+  if (v < 0) return C_COLD;
+  if (v < 5.0f) return mix565(C_COLD, C_TEXT, 0.55f);
+  return C_ACCENT;
+}
+
+static uint16_t condColor(WeatherKind w) {
+  switch (w) {
+    case WEATHER_CLEAR:  return C_ACCENT;
+    case WEATHER_PARTLY: return mix565(C_ACCENT, C_COLD, 0.5f);
+    case WEATHER_RAIN:   return C_COLD;
+    case WEATHER_STORM:  return C_WARN;
+    case WEATHER_SNOW:   return C_WHITE;
+    case WEATHER_FOG:    return C_DIM;
+    default:             return C_SUB;
+  }
+}
+
 static bool inRect(int x, int y, int rx, int ry, int rw, int rh) {
   return x >= rx && x < rx + rw && y >= ry && y < ry + rh;
 }
@@ -202,24 +223,24 @@ static void computeTheme(float h, WeatherKind w) {
   float k = 0.85f;
   switch (w) {
     case WEATHER_CLOUDY:
-      tTop = night ? tft.color565(36, 44, 62) : tft.color565(74, 88, 108);
-      tBot = night ? tft.color565(62, 72, 96) : tft.color565(132, 146, 164);
+      tTop = night ? tft.color565(30, 38, 56) : tft.color565(58, 74, 98);
+      tBot = night ? tft.color565(56, 66, 92) : tft.color565(118, 136, 162);
       break;
     case WEATHER_RAIN:
-      tTop = night ? tft.color565(26, 34, 50) : tft.color565(54, 66, 86);
-      tBot = night ? tft.color565(48, 58, 80) : tft.color565(104, 118, 140);
+      tTop = night ? tft.color565(20, 28, 44) : tft.color565(40, 52, 74);
+      tBot = night ? tft.color565(42, 52, 76) : tft.color565(90, 108, 136);
       break;
     case WEATHER_STORM:
-      tTop = night ? tft.color565(20, 26, 40) : tft.color565(42, 50, 70);
-      tBot = night ? tft.color565(38, 46, 68) : tft.color565(88, 98, 122);
+      tTop = night ? tft.color565(14, 20, 34) : tft.color565(30, 38, 58);
+      tBot = night ? tft.color565(32, 40, 62) : tft.color565(74, 88, 114);
       break;
     case WEATHER_SNOW:
-      tTop = night ? tft.color565(42, 50, 68) : tft.color565(88, 100, 120);
-      tBot = night ? tft.color565(68, 78, 102) : tft.color565(146, 158, 176);
+      tTop = night ? tft.color565(36, 44, 64) : tft.color565(70, 84, 108);
+      tBot = night ? tft.color565(62, 74, 100) : tft.color565(138, 152, 174);
       break;
     case WEATHER_FOG:
-      tTop = night ? tft.color565(46, 52, 64) : tft.color565(96, 106, 120);
-      tBot = night ? tft.color565(72, 80, 96) : tft.color565(152, 162, 176);
+      tTop = night ? tft.color565(40, 46, 60) : tft.color565(78, 90, 106);
+      tBot = night ? tft.color565(66, 74, 92) : tft.color565(142, 154, 170);
       break;
     default:
       k = 0.0f;
@@ -453,7 +474,7 @@ static void plateFill(int x, int y, int w, int h, int r, float alpha) {
 static uint16_t plateColor(int y, float alpha) { return mix565(skyAt(y), C_BAND, alpha); }
 
 static void drawPlates() {
-  const float aTop = 0.58f, aBot = 0.62f;
+  const float aTop = 0.74f, aBot = 0.78f;
 
   plateFill(PLATE_TL_X, PLATE_TL_Y, PLATE_TL_W, PLATE_TL_H, 10, aTop);
   plateFill(PLATE_TR_X, PLATE_TL_Y, PLATE_TR_W, PLATE_TL_H, 10, aTop);
@@ -470,7 +491,8 @@ static void drawPlates() {
   textDraw(sky, f22, PLATE_TR_X + PLATE_TR_W - 10 - textWidth(f22, temp), 14, temp, C_TEXT, plateColor(26, aTop));
 
   // bottom plate: condition + humidity, then indoor temperature
-  textDraw(sky, f12, 12, PLATE_B_Y + 2, condText(ha.state.weather), C_TEXT, plateColor(PLATE_B_Y + 9, aBot));
+  textDraw(sky, f12, 12, PLATE_B_Y + 2, condText(ha.state.weather),
+           condColor(ha.state.weather), plateColor(PLATE_B_Y + 9, aBot));
 
   String hum;
   if (!isnan(ha.state.humidity)) hum = String("Влажн. ") + String((int)roundf(ha.state.humidity)) + "%";
@@ -479,7 +501,7 @@ static void drawPlates() {
              plateColor(PLATE_B_Y + 10, aBot));
   }
   String in = "В доме " + fmt1(ha.state.roomTemp) + "\u00b0";
-  textDraw(sky, f10, 12, PLATE_B_Y + 17, in, C_TEXT, plateColor(PLATE_B_Y + 24, aBot));
+  textDraw(sky, f10, 12, PLATE_B_Y + 17, in, C_WHITE, plateColor(PLATE_B_Y + 24, aBot));
 }
 
 static void drawSky(unsigned long dt, unsigned long now) {
@@ -491,7 +513,7 @@ static void drawSky(unsigned long dt, unsigned long now) {
 
   bool overcast = (w == WEATHER_CLOUDY || w == WEATHER_RAIN || w == WEATHER_STORM ||
                    w == WEATHER_SNOW || w == WEATHER_FOG);
-  if (overcast) veil(0.18f);
+  if (overcast) veil(0.06f);
 
   // stars stay in the sky for every night condition; overcast simply hides them
   if (theme.night) drawStars(now);
@@ -622,7 +644,7 @@ static void drawNav() {
   int active = (screen == SC_CALIB) ? 3 : (int)screen;
   for (int i = 0; i < 4; i++) {
     bool on = (i == active);
-    uint16_t col = on ? C_TEXT : mix565(C_PANEL, C_SUB, 0.85f);
+    uint16_t col = on ? C_WHITE : mix565(C_PANEL, C_SUB, 0.75f);
     int w = textWidth(f12, labels[i]);
     textDraw(tft, f12, cx[i] - w / 2, NAV_Y + 10, labels[i], col, C_PANEL);
     if (on) {
@@ -654,17 +676,19 @@ static void drawHome() {
     snprintf(dbuf, sizeof(dbuf), "%s %d.%02d", wd[d.wday & 7], d.mday, d.mon);
     textDraw(tft, f10, 12, ry + 2, dbuf, C_TEXT, C_CARD);
 
-    drawCondIcon(60, ry + 9, 14, d.weather, false, C_COLD, C_CARD);
+    drawCondIcon(60, ry + 9, 14, d.weather, false, condColor(d.weather), C_CARD);
 
-    textDraw(tft, f10, 72, ry + 2, condShort(d.weather), C_SUB, C_CARD);
+    textDraw(tft, f10, 72, ry + 2, condShort(d.weather), C_DIM, C_CARD);
 
     if (!isnan(d.precip) && d.precip >= 1.0f) {
       String p = String((int)roundf(d.precip)) + "%";
       textDraw(tft, f10, 172 - textWidth(f10, p), ry + 2, p, C_COLD, C_CARD);
     }
 
-    String temps = tempShort(d.tmax) + " " + tempShort(d.tmin);
-    textDraw(tft, f10, SCR_W - 12 - textWidth(f10, temps), ry + 2, temps, C_TEXT, C_CARD);
+    String hi = tempShort(d.tmax), lo = tempShort(d.tmin);
+    int loW = textWidth(f10, lo), hiW = textWidth(f10, hi);
+    textDraw(tft, f10, SCR_W - 12 - loW, ry + 2, lo, C_SUB, C_CARD);
+    textDraw(tft, f10, SCR_W - 12 - loW - 5 - hiW, ry + 2, hi, tempColor(d.tmax), C_CARD);
   }
 
   drawNav();
@@ -687,7 +711,7 @@ static void drawHeatCard(int y, bool day, float value, bool plusEnabled) {
   tft.fillRoundRect(6, y + 8, 4, HEAT_H - 16, 2, day ? C_ACCENT : C_COLD);
 
   textDraw(tft, f12, 18, y + 4, day ? "День" : "Ночь", C_SUB, C_CARD);
-  textDraw(tft, f22, 18, y + 18, fmt1(value) + "\u00b0", C_TEXT, C_CARD);
+  textDraw(tft, f22, 18, y + 18, fmt1(value) + "\u00b0", C_WHITE, C_CARD);
   textDraw(tft, f10, 18, y + 42, day ? "ниже 30°" : "макс. +22°", C_SUB, C_CARD);
 
   drawBigBtn(108, y + 7, 54, 44, "-", true, false);
@@ -734,9 +758,9 @@ static void drawWeatherScreen() {
   float mm = s.pressure * 0.750062f;
   struct Row { const char *k; String v; uint16_t c; };
   Row rows[6] = {
-      {"Улица", fmt1(s.outsideTemp) + " C", C_COLD},
+      {"Улица", fmt1(s.outsideTemp) + " C", tempColor(s.outsideTemp)},
       {"Влажность, %", fmt0(s.humidity), C_COLD},
-      {"В доме", fmt1(s.roomTemp) + " C", C_WARM},
+      {"В доме", fmt1(s.roomTemp) + " C", C_WHITE},
       {"CO2, ppm", fmt0(s.co2), levelColor(s.co2, 800, 1200)},
       {"Воздух", fmt0(s.aqi), levelColor(s.aqi, 1, 3)},
       {"Давление, мм", isnan(s.pressure) ? String("--") : String((int)roundf(mm)), C_TEXT},

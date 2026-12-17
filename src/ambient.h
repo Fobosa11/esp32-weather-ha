@@ -76,12 +76,14 @@ class Ambient {
       lastSample_ = now;
       int raw = analogRead(LDR_PIN);
       raw_ = (raw_ * 3 + raw) / 4;   // smooth so the backlight never flickers
+      if (raw_ > 25) ldrSeen_ = true;   // the sensor can actually see light
       int lv = toLevel(raw_);
       if (abs(lv - level_) >= 2) level_ = lv;
 #if USE_AUTO_BRIGHT
-      // 45..100 % of the user's ceiling: dim in the dark (but still readable),
-      // full in daylight. A truly dark room reads ~0, no special case needed.
-      int pct = userMax_ * (45 + level_ * 55 / 100) / 100;
+      // 62..100 % of the user's ceiling, but only while the LDR has ever seen
+      // light. If the case shadows it (raw stays 0), use the ceiling as is, so
+      // "100 %" really means full power instead of a hidden 62 %.
+      int pct = ldrSeen_ ? (userMax_ * (62 + level_ * 38 / 100) / 100) : userMax_;
       setBrightness((uint8_t)pct);
 #endif
     }
@@ -148,6 +150,7 @@ class Ambient {
   int level_ = 0;
   int bright_ = 0;
   int userMax_ = 100;
+  bool ldrSeen_ = false;
   uint8_t ledR_ = 0, ledG_ = 0, ledB_ = 0;
   bool ledDirty_ = false;
   unsigned long lastSample_ = 0, lastLed_ = 0;
