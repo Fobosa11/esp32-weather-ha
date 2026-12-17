@@ -52,6 +52,7 @@ Ambient amb;
 const uint16_t C_PANEL  = 0x0884;   // #0B1220
 const uint16_t C_CARD   = 0x10E5;   // #141C2E
 const uint16_t C_CARD2  = 0x1948;   // #1E2A42
+const uint16_t C_STRIPE = 0x10C5;   // #101828, alternating forecast rows
 const uint16_t C_TEXT   = 0xEF9F;   // #E9F1FF
 const uint16_t C_WHITE  = 0xFFFF;   // pure white for primary values
 const uint16_t C_SUB    = 0xBE5C;   // #B9CBE0, brighter secondary
@@ -223,24 +224,24 @@ static void computeTheme(float h, WeatherKind w) {
   float k = 0.85f;
   switch (w) {
     case WEATHER_CLOUDY:
-      tTop = night ? tft.color565(30, 38, 56) : tft.color565(58, 74, 98);
-      tBot = night ? tft.color565(56, 66, 92) : tft.color565(118, 136, 162);
+      tTop = night ? tft.color565(24, 32, 52) : tft.color565(44, 66, 96);
+      tBot = night ? tft.color565(46, 58, 84) : tft.color565(98, 128, 168);
       break;
     case WEATHER_RAIN:
-      tTop = night ? tft.color565(20, 28, 44) : tft.color565(40, 52, 74);
-      tBot = night ? tft.color565(42, 52, 76) : tft.color565(90, 108, 136);
+      tTop = night ? tft.color565(16, 24, 40) : tft.color565(30, 48, 78);
+      tBot = night ? tft.color565(34, 46, 70) : tft.color565(74, 100, 138);
       break;
     case WEATHER_STORM:
-      tTop = night ? tft.color565(14, 20, 34) : tft.color565(30, 38, 58);
-      tBot = night ? tft.color565(32, 40, 62) : tft.color565(74, 88, 114);
+      tTop = night ? tft.color565(10, 16, 28) : tft.color565(22, 34, 58);
+      tBot = night ? tft.color565(26, 34, 56) : tft.color565(58, 78, 112);
       break;
     case WEATHER_SNOW:
-      tTop = night ? tft.color565(36, 44, 64) : tft.color565(70, 84, 108);
-      tBot = night ? tft.color565(62, 74, 100) : tft.color565(138, 152, 174);
+      tTop = night ? tft.color565(30, 40, 60) : tft.color565(56, 76, 108);
+      tBot = night ? tft.color565(54, 66, 92) : tft.color565(124, 146, 176);
       break;
     case WEATHER_FOG:
-      tTop = night ? tft.color565(40, 46, 60) : tft.color565(78, 90, 106);
-      tBot = night ? tft.color565(66, 74, 92) : tft.color565(142, 154, 170);
+      tTop = night ? tft.color565(32, 40, 54) : tft.color565(64, 78, 96);
+      tBot = night ? tft.color565(56, 66, 84) : tft.color565(130, 146, 168);
       break;
     default:
       k = 0.0f;
@@ -286,11 +287,6 @@ static void initClouds() {
 // ============================== sky drawing =========================
 static void drawGradient() {
   for (int y = 0; y < SKY_H; y++) sky.drawFastHLine(0, y, SCR_W, skyAt(y));
-}
-
-static void veil(float amount) {
-  uint16_t grey = sky.color565(126, 136, 152);
-  for (int y = 0; y < SKY_H; y++) sky.drawFastHLine(0, y, SCR_W, mix565(skyAt(y), grey, amount));
 }
 
 static void drawStars(unsigned long now) {
@@ -386,23 +382,23 @@ static CloudPal cloudPal(WeatherKind w, bool night) {
   CloudPal p;
   if (night) {
     switch (w) {
-      case WEATHER_CLEAR:  p = {tft.color565(64, 72, 92), tft.color565(46, 52, 70), tft.color565(86, 96, 118), tft.color565(36, 42, 56)}; break;
-      case WEATHER_PARTLY: p = {tft.color565(66, 74, 94), tft.color565(48, 54, 72), tft.color565(88, 98, 120), tft.color565(38, 44, 58)}; break;
-      case WEATHER_RAIN:   p = {tft.color565(58, 66, 86), tft.color565(42, 48, 66), tft.color565(78, 88, 108), tft.color565(30, 36, 50)}; break;
-      case WEATHER_STORM:  p = {tft.color565(48, 54, 72), tft.color565(34, 40, 56), tft.color565(64, 72, 92), tft.color565(24, 28, 40)}; break;
-      case WEATHER_SNOW:   p = {tft.color565(96, 106, 126), tft.color565(72, 80, 100), tft.color565(120, 130, 150), tft.color565(56, 64, 84)}; break;
-      case WEATHER_FOG:    p = {tft.color565(86, 92, 104), tft.color565(66, 72, 84), tft.color565(106, 112, 124), tft.color565(52, 58, 70)}; break;
-      default:             p = {tft.color565(72, 82, 102), tft.color565(54, 62, 80), tft.color565(94, 104, 126), tft.color565(40, 46, 60)}; break;
+      case WEATHER_CLEAR:  p = {tft.color565(74, 86, 108), tft.color565(52, 60, 78), tft.color565(98, 110, 134), tft.color565(40, 48, 64)}; break;
+      case WEATHER_PARTLY: p = {tft.color565(78, 90, 112), tft.color565(54, 62, 80), tft.color565(102, 114, 138), tft.color565(42, 50, 66)}; break;
+      case WEATHER_RAIN:   p = {tft.color565(68, 78, 100), tft.color565(46, 54, 74), tft.color565(90, 100, 122), tft.color565(34, 42, 58)}; break;
+      case WEATHER_STORM:  p = {tft.color565(56, 64, 84), tft.color565(38, 44, 62), tft.color565(74, 82, 104), tft.color565(26, 32, 46)}; break;
+      case WEATHER_SNOW:   p = {tft.color565(108, 120, 142), tft.color565(80, 90, 112), tft.color565(132, 144, 166), tft.color565(62, 72, 94)}; break;
+      case WEATHER_FOG:    p = {tft.color565(96, 104, 118), tft.color565(72, 80, 94), tft.color565(116, 124, 138), tft.color565(58, 66, 80)}; break;
+      default:             p = {tft.color565(86, 98, 122), tft.color565(60, 70, 92), tft.color565(110, 122, 146), tft.color565(44, 52, 68)}; break;
     }
   } else {
     switch (w) {
-      case WEATHER_CLEAR:  p = {tft.color565(238, 244, 252), tft.color565(198, 212, 232), tft.color565(252, 253, 255), tft.color565(176, 192, 216)}; break;
-      case WEATHER_PARTLY: p = {tft.color565(228, 236, 248), tft.color565(186, 200, 220), tft.color565(246, 250, 255), tft.color565(164, 180, 204)}; break;
-      case WEATHER_RAIN:   p = {tft.color565(146, 154, 172), tft.color565(112, 120, 138), tft.color565(168, 176, 192), tft.color565(96, 104, 122)}; break;
-      case WEATHER_STORM:  p = {tft.color565(120, 126, 146), tft.color565(90, 96, 116), tft.color565(142, 148, 166), tft.color565(76, 82, 102)}; break;
-      case WEATHER_SNOW:   p = {tft.color565(198, 206, 220), tft.color565(166, 176, 194), tft.color565(216, 222, 232), tft.color565(146, 156, 176)}; break;
-      case WEATHER_FOG:    p = {tft.color565(188, 194, 204), tft.color565(162, 170, 182), tft.color565(206, 212, 220), tft.color565(148, 156, 168)}; break;
-      default:             p = {tft.color565(176, 184, 200), tft.color565(140, 150, 168), tft.color565(196, 204, 218), tft.color565(120, 130, 148)}; break;
+      case WEATHER_CLEAR:  p = {tft.color565(244, 249, 255), tft.color565(206, 220, 240), tft.color565(255, 255, 255), tft.color565(184, 200, 224)}; break;
+      case WEATHER_PARTLY: p = {tft.color565(236, 243, 252), tft.color565(196, 210, 230), tft.color565(252, 254, 255), tft.color565(172, 188, 212)}; break;
+      case WEATHER_RAIN:   p = {tft.color565(170, 180, 198), tft.color565(128, 138, 158), tft.color565(200, 208, 222), tft.color565(100, 110, 132)}; break;
+      case WEATHER_STORM:  p = {tft.color565(142, 150, 172), tft.color565(102, 110, 134), tft.color565(176, 184, 202), tft.color565(78, 86, 108)}; break;
+      case WEATHER_SNOW:   p = {tft.color565(216, 224, 236), tft.color565(176, 186, 202), tft.color565(242, 246, 252), tft.color565(144, 156, 176)}; break;
+      case WEATHER_FOG:    p = {tft.color565(208, 214, 224), tft.color565(172, 180, 192), tft.color565(232, 236, 242), tft.color565(150, 160, 174)}; break;
+      default:             p = {tft.color565(200, 208, 222), tft.color565(156, 168, 188), tft.color565(236, 241, 248), tft.color565(128, 140, 160)}; break;
     }
   }
   return p;
@@ -474,7 +470,7 @@ static void plateFill(int x, int y, int w, int h, int r, float alpha) {
 static uint16_t plateColor(int y, float alpha) { return mix565(skyAt(y), C_BAND, alpha); }
 
 static void drawPlates() {
-  const float aTop = 0.74f, aBot = 0.78f;
+  const float aTop = 0.86f, aBot = 0.90f;
 
   plateFill(PLATE_TL_X, PLATE_TL_Y, PLATE_TL_W, PLATE_TL_H, 10, aTop);
   plateFill(PLATE_TR_X, PLATE_TL_Y, PLATE_TR_W, PLATE_TL_H, 10, aTop);
@@ -513,8 +509,6 @@ static void drawSky(unsigned long dt, unsigned long now) {
 
   bool overcast = (w == WEATHER_CLOUDY || w == WEATHER_RAIN || w == WEATHER_STORM ||
                    w == WEATHER_SNOW || w == WEATHER_FOG);
-  if (overcast) veil(0.06f);
-
   // stars stay in the sky for every night condition; overcast simply hides them
   if (theme.night) drawStars(now);
 
@@ -639,17 +633,18 @@ static void drawNav() {
   tft.drawFastHLine(0, NAV_Y, SCR_W, mix565(C_PANEL, C_SUB, 0.3f));
 
   const char *labels[4] = {"Дом", "Тепло", "Погода", "Настройки"};
-  const int cx[4] = {27, 87, 147, 207};
+  const int cx[4] = {26, 85, 144, 203};
 
   int active = (screen == SC_CALIB) ? 3 : (int)screen;
   for (int i = 0; i < 4; i++) {
     bool on = (i == active);
-    uint16_t col = on ? C_WHITE : mix565(C_PANEL, C_SUB, 0.75f);
     int w = textWidth(f12, labels[i]);
-    textDraw(tft, f12, cx[i] - w / 2, NAV_Y + 10, labels[i], col, C_PANEL);
+    uint16_t bg = on ? mix565(C_PANEL, C_COLD, 0.22f) : C_PANEL;
     if (on) {
-      tft.fillRoundRect(cx[i] - w / 2, NAV_Y + 26, w, 3, 1, C_COLD);
+      tft.fillRoundRect(cx[i] - w / 2 - 5, NAV_Y + 5, w + 10, 23, 11, bg);
+      tft.fillRoundRect(cx[i] - w / 2, NAV_Y + 27, w, 3, 1, C_COLD);
     }
+    textDraw(tft, f12, cx[i] - w / 2, NAV_Y + 10, labels[i], on ? C_WHITE : mix565(C_PANEL, C_SUB, 0.8f), bg);
   }
 }
 
@@ -669,26 +664,28 @@ static void drawHome() {
   for (int i = 0; i < HA_FORECAST_DAYS; i++) {
     if (i >= (int)s.forecastDays) continue;
     int ry = ROW0 + i * ROW_H;
-    tft.fillRoundRect(6, ry, SCR_W - 12, ROW_H - 1, 6, C_CARD);
+    uint16_t rowBg = (i & 1) ? C_STRIPE : C_CARD;
+    tft.fillRoundRect(6, ry, SCR_W - 12, ROW_H - 1, 6, rowBg);
+    tft.drawRoundRect(6, ry, SCR_W - 12, ROW_H - 1, 6, mix565(rowBg, C_TEXT, 0.10f));
     const ForecastDay &d = s.forecast[i];
 
     char dbuf[16];
     snprintf(dbuf, sizeof(dbuf), "%s %d.%02d", wd[d.wday & 7], d.mday, d.mon);
-    textDraw(tft, f10, 12, ry + 2, dbuf, C_TEXT, C_CARD);
+    textDraw(tft, f10, 12, ry + 2, dbuf, C_WHITE, rowBg);
 
-    drawCondIcon(60, ry + 9, 14, d.weather, false, condColor(d.weather), C_CARD);
+    drawCondIcon(60, ry + 9, 14, d.weather, false, condColor(d.weather), rowBg);
 
-    textDraw(tft, f10, 72, ry + 2, condShort(d.weather), C_DIM, C_CARD);
+    textDraw(tft, f10, 72, ry + 2, condShort(d.weather), C_DIM, rowBg);
 
     if (!isnan(d.precip) && d.precip >= 1.0f) {
       String p = String((int)roundf(d.precip)) + "%";
-      textDraw(tft, f10, 172 - textWidth(f10, p), ry + 2, p, C_COLD, C_CARD);
+      textDraw(tft, f10, 172 - textWidth(f10, p), ry + 2, p, C_COLD, rowBg);
     }
 
     String hi = tempShort(d.tmax), lo = tempShort(d.tmin);
     int loW = textWidth(f10, lo), hiW = textWidth(f10, hi);
-    textDraw(tft, f10, SCR_W - 12 - loW, ry + 2, lo, C_SUB, C_CARD);
-    textDraw(tft, f10, SCR_W - 12 - loW - 5 - hiW, ry + 2, hi, tempColor(d.tmax), C_CARD);
+    textDraw(tft, f10, SCR_W - 12 - loW, ry + 2, lo, C_SUB, rowBg);
+    textDraw(tft, f10, SCR_W - 12 - loW - 5 - hiW, ry + 2, hi, tempColor(d.tmax), rowBg);
   }
 
   drawNav();
@@ -1067,7 +1064,7 @@ static void handleTouch(unsigned long now) {
   }
 
   if (y >= NAV_Y) {
-    Screen next = (x < 58) ? SC_HOME : (x < 118) ? SC_HEAT : (x < 178) ? SC_WEATHER : SC_SETTINGS;
+    Screen next = (x < 58) ? SC_HOME : (x < 117) ? SC_HEAT : (x < 175) ? SC_WEATHER : SC_SETTINGS;
     if (next != screen) {
       screen = next;
       screenDirty = true;
