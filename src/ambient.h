@@ -58,6 +58,15 @@ class Ambient {
     digitalWrite(RGB_LED_PIN, LOW);
     delayMicroseconds(60);
 #endif
+#else
+    // Status LED not used: park its pins at the "off" level so it cannot glow.
+    const uint8_t off = RGB_INVERT ? HIGH : LOW;
+    pinMode(RGB_PIN_R, OUTPUT);
+    digitalWrite(RGB_PIN_R, off);
+    pinMode(RGB_PIN_G, OUTPUT);
+    digitalWrite(RGB_PIN_G, off);
+    pinMode(RGB_PIN_B, OUTPUT);
+    digitalWrite(RGB_PIN_B, off);
 #endif
     Serial.printf("[LDR] raw=%d level=%d%%\n", raw_, level_);
   }

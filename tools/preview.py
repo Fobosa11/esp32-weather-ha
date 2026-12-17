@@ -638,16 +638,28 @@ def draw_settings(cv, st):
     text_draw(cv, "f12", 12, SKY_H + 4, "Настройки", C_SUB, C_PANEL)
     lb = "свет 36%"
     text_draw(cv, "f10", SCR_W - 12 - tw("f10", lb), SKY_H + 7, lb, C_SUB, C_PANEL)
-    rows = [("Wi-Fi", "room_6"), ("IP", "192.168.0.64"), ("HA", "192.168.0.52"),
-            ("Связь", "ok  -58 dBm"), ("Uptime", "0h 12m")]
-    ry = ROW0 - 4
+    rows = [("Wi-Fi", "room_6"), ("IP", "192.168.1.50"), ("HA", "192.168.1.10"),
+            ("Связь", "ok  -58 dBm")]
+    ry = ROW0 - 6
     for k, v in rows:
         text_draw(cv, "f10", 14, ry + 3, k, C_SUB, C_PANEL)
         text_draw(cv, "f12", SCR_W - 14 - tw("f12", v), ry + 1, v, C_TEXT, C_PANEL)
-        ry += 18
-    text_draw(cv, "f10", 14, 238, "Сенсор: свои настройки", C_GOOD, C_PANEL)
-    cv.fill_round_rect(6, 252, SCR_W - 12, 30, 8, C_CARD2)
-    text_centered(cv, "f12", SCR_W // 2, 267, "Калибровка сенсора", C_TEXT, C_CARD2)
+        ry += 17
+
+    # brightness row
+    cv.fill_round_rect(6, 214, SCR_W - 12, 32, 8, C_CARD)
+    text_draw(cv, "f12", 14, 220, "Яркость", C_TEXT, C_CARD)
+    for bx in (126, 196):
+        bg = mix(C_CARD, C_TEXT, 0.10)
+        cv.fill_round_rect(bx, 217, 34, 26, 7, bg)
+        cv.draw_round_rect(bx, 217, 34, 26, 7, mix(bg, C_TEXT, 0.34))
+        text_centered(cv, "f16", bx + 17, 230, "-" if bx == 126 else "+", C_TEXT, bg)
+    text_centered(cv, "f12", 178, 230, "100%", C_TEXT, C_CARD)
+
+    # calibration entry
+    cv.fill_round_rect(6, 250, SCR_W - 12, 32, 8, C_CARD2)
+    text_draw(cv, "f12", 14, 256, "Калибровка сенсора", C_TEXT, C_CARD2)
+    text_draw(cv, "f10", SCR_W - 14 - tw("f10", "свой"), 259, "свой", C_GOOD, C_CARD2)
     draw_nav(cv, "settings")
 
 

@@ -782,34 +782,6 @@ static void saveBrightness(uint8_t v) {
   p.end();
 }
 
-// Status colour for the on-board WS2812: red = HA lost, amber = heating,
-// faint blue = quiet night, dim white = normal.
-static void updateLed(unsigned long now) {
-  float k = 0.5f + 0.5f * sinf(now / 1500.0f);
-  // RGB_LED_LEVEL (30) -> peak channel ~76, dimmed at night
-  float ceil = RGB_LED_LEVEL * 2.55f * (theme.night ? 0.55f : 1.0f);
-  uint8_t r = 0, g = 0, b = 0;
-  if (!ha.state.online) {
-    // hard, fast blink: unmistakably "no link", not the warm heating colour
-    r = (uint8_t)(ceil * ((now % 900) < 320 ? 1.0f : 0.10f));
-  } else if (ha.state.climateOn) {
-    // warm orange: red dominant, a touch of green, blue fully off
-    r = (uint8_t)(ceil * (0.90f + 0.10f * k));
-    g = (uint8_t)(r * 0.28f);
-  } else if (theme.night) {
-    // quiet night: blue with a hint of red so it stays warm, not cold white
-    r = (uint8_t)(ceil * 0.07f);
-    g = (uint8_t)(ceil * 0.03f);
-    b = (uint8_t)(ceil * 0.42f * (0.65f + 0.35f * k));
-  } else {
-    // daylight idle: soft warm white, deliberately all three channels
-    r = (uint8_t)(ceil * 0.26f);
-    g = (uint8_t)(ceil * 0.16f);
-    b = (uint8_t)(ceil * 0.10f);
-  }
-  amb.setLed(r, g, b);
-}
-
 static void drawSettingsScreen() {
   tft.fillRect(0, SKY_H, SCR_W, NAV_Y - SKY_H, C_PANEL);
 
@@ -1122,38 +1094,6 @@ static void handleTouch(unsigned long now) {
 }
 
 // ============================== setup / loop ========================
-#define LED_SCAN RGB_LED_SCAN   // boot-time finder for the RGB LED pin
-
-#if LED_SCAN && USE_RGB_LED
-// Lights one LED channel at a time and names it on screen, so the pin order of
-// a discrete RGB LED (or the existence of a WS2812) can be confirmed by eye.
-static void ledPinScan() {
-  const uint8_t pins[3] = {RGB_PIN_R, RGB_PIN_G, RGB_PIN_B};
-  const char *names[3] = {"R", "G", "B"};
-
-  for (int i = 0; i < 3; i++) {
-    for (int j = 0; j < 3; j++) {
-      pinMode(pins[j], OUTPUT);
-      digitalWrite(pins[j], LOW);
-    }
-    tft.fillScreen(C_PANEL);
-    textDraw(tft, f12, 16, 40, "канал", C_SUB, C_PANEL);
-    textDraw(tft, f22, 16, 58, names[i], C_TEXT, C_PANEL);
-    char b[24];
-    snprintf(b, sizeof(b), "GPIO %u", pins[i]);
-    textDraw(tft, f12, 16, 100, b, C_SUB, C_PANEL);
-    textDraw(tft, f10, 16, 130, "какого цвета горит?", C_SUB, C_PANEL);
-    Serial.printf("[LED] %s on GPIO %u\n", names[i], pins[i]);
-
-    digitalWrite(pins[i], HIGH);
-    delay(3000);
-    digitalWrite(pins[i], LOW);
-    delay(300);
-  }
-  tft.fillScreen(C_PANEL);
-}
-#endif
-
 void setup() {
   Serial.begin(115200);
   delay(120);
@@ -1162,10 +1102,6 @@ void setup() {
   tft.init();
   tft.setRotation(0);
   tft.fillScreen(C_PANEL);
-
-#if LED_SCAN && USE_RGB_LED
-  ledPinScan();
-#endif
 
   sky.setColorDepth(16);
   if (!sky.createSprite(SCR_W, SKY_H)) Serial.println("sky sprite alloc failed");
@@ -1203,7 +1139,6 @@ void loop() {
 
   amb.loop(now);
   ha.loop();
-  updateLed(now);
 
   if (now - lastLocalEdit > 3000) {
     if (fabsf(shownDay - ha.state.targetDay) > 0.01f) { shownDay = ha.state.targetDay; screenDirty = true; }

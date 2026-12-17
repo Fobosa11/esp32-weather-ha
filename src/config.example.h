@@ -66,12 +66,11 @@ static const char *HA_HOST_CANDIDATES[] = {
 #define USE_AUTO_BRIGHT  1        // PWM the backlight (GPIO27) from the LDR
 #define BL_PWM_CHANNEL   0
 
-#define USE_RGB_LED      1
+#define USE_RGB_LED      0        // 1 = use the on-board status LED
 #define RGB_MODE         2        // 0 = off, 1 = WS2812, 2 = 3-pin PWM
 #define RGB_LED_PIN      4        // data pin, mode 1 only
 #define RGB_PIN_R        4        // swap these three if the colours are wrong
 #define RGB_PIN_G        17
 #define RGB_PIN_B        16
 #define RGB_INVERT       1        // this revision is common-anode: 1 (0 = common-cathode)
-#define RGB_LED_LEVEL    30       // % of full brightness for the status LED
-#define RGB_LED_SCAN     0        // 1 = boot-time "which pin is which" test
+#define RGB_LED_LEVEL    55       // % of full brightness for the status LED
