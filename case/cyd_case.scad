@@ -14,7 +14,7 @@
 //   screw_len         — длина самореза (нужна ~ (tray_in + 4))
 // ---------------------------------------------------------------------------
 
-show = "both";      // "bezel" | "tray" | "both"
+show = "all";       // "bezel" | "tray" | "stand" | "both" | "all"
 
 // ---- плата ---------------------------------------------------------------
 pcb_w     = 50.0;
@@ -52,7 +52,19 @@ pcb_z    = front_t + glass_t + 0.3 - lip;      // передняя плоско�
 pcb_back = pcb_z + pcb_t;
 tray_in  = pcb_back + module_h + air;           // внутренняя плоскость крышки
 tray_out = tray_in + wall;
+case_t   = tray_out;                            // толщина собранного корпуса
 corner   = 3.6;
+
+// ---- подставка -----------------------------------------------------------
+st_w     = outer_w + 6;    // ширина основания
+st_d     = 54;             // глубина основания
+st_t     = 4.0;            // толщина основания
+st_lip   = 3.0;            // толщина передней губы
+st_liph  = 4.2;            // высота губы (не перекрывает экран)
+st_tilt  = 14;             // наклон назад, градусы
+st_backh = 32;             // высота задней опоры
+st_backt = 5.0;            // толщина задней опоры
+st_clr   = 0.6;            // зазор под корпус
 posts    = [[-(outer_w / 2 - corner), -(outer_h / 2 - corner)],
            [ (outer_w / 2 - corner), -(outer_h / 2 - corner)],
            [-(outer_w / 2 - corner),  (outer_h / 2 - corner)],
@@ -114,10 +126,45 @@ module tray() {
   }
 }
 
+// ---- подставка: корпус стоит на нижнем ребре с наклоном назад ------------
+module stand() {
+  front_y = -st_d / 2 + st_lip + st_clr;      // передняя плоскость корпуса
+  back_y  = front_y + case_t;                 // задняя плоскость внизу
+  shear   = st_backh * tan(st_tilt);          // уход назад кверху
+  usb_x   = -outer_w / 2 + usb_off;           // центр USB по ширине
+
+  difference() {
+    union() {
+      plate(st_w, st_d, st_t, 5);             // основание
+      translate([0, -st_d / 2 + st_lip / 2, st_t])
+        plate(st_w - 2, st_lip, st_liph, 2);  // передняя губа
+      // наклонная задняя опора
+      hull() {
+        translate([0, back_y + st_clr + st_backt / 2, st_t])
+          cube([st_w - 6, st_backt, 0.2], center = true);
+        translate([0, back_y + st_clr + st_backt / 2 + shear, st_t + st_backh])
+          cube([st_w - 6, st_backt, 0.2], center = true);
+      }
+    }
+    // канал под USB-кабель: вниз через основание
+    translate([usb_x, -st_d / 2 + st_lip - 0.5, -1])
+      cube([15, case_t + 3, st_t + 2]);
+    // окно в задней опоре, чтобы разъём не упирался
+    translate([usb_x, back_y - 1, st_t])
+      cube([15, st_backt + 8, 9]);
+  }
+}
+
 // --------------------------------------------------------------------------
 if (show == "bezel") bezel();
 if (show == "tray")  tray();
+if (show == "stand") stand();
 if (show == "both") {
   bezel();
   translate([0, outer_h + 14, 0]) tray();
+}
+if (show == "all") {
+  bezel();
+  translate([outer_w + 14, 0, 0]) tray();
+  translate([0, outer_h + 16, 0]) stand();
 }
